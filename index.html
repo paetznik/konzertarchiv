@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konzertarchiv</title>
+<meta name="claude:search" content="Persönliches Konzertarchiv: eigene Konzertvideos und Fotos, sortiert nach Künstler, Tour und Konzert. Man klickt sich vom Künstler über die Tour zum einzelnen Abend mit YouTube-Mitschnitten, Fotogalerie und Link zum geteilten iCloud-Album. Dunkles Bühnenlicht-Design wie ein Konzertplakat, mit Suche und chronologischer Ansicht.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Archivo:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#160a0d;--band:#2a0f16;--red:#b3122e;--ink:#f6ece4;--mute:#c4a9a6;--acc:#ffc9a3;--line:#ffffff1f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.05;margin:0;font-weight:900}
+h1{font-size:clamp(40px,7vw,52px)}
+h2{font-size:clamp(28px,4vw,36px)}
+h3{font-size:22px;font-weight:700}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+header.top{position:sticky;top:0;z-index:5;background:#160a0de6;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:16px;min-height:60px;flex-wrap:wrap}
+.logo{font:900 24px "Big Shoulders Display",sans-serif;text-decoration:none;letter-spacing:.5px}
+.logo b{color:var(--red)}
+.crumbs{display:flex;gap:8px;flex-wrap:wrap;color:var(--mute);font-size:14px}
+.crumbs a{text-decoration:none}.crumbs a:hover{color:var(--ink)}
+.hero{background:linear-gradient(180deg,var(--band),var(--bg))}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px;align-items:center;padding-block:40px}
+.hero p{color:var(--mute);max-width:46ch}
+.art{border-radius:14px;overflow:hidden;aspect-ratio:16/10;background:#000}
+.art svg,.thumb svg{display:block;width:100%;height:100%}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin-top:24px}
+.stats div{font-size:14px;color:var(--mute)}
+.stats b{display:block;font:900 40px/1 "Big Shoulders Display",sans-serif;color:var(--ink)}
+.tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:32px 0 20px}
+.seg{display:flex;background:var(--band);border-radius:999px;padding:4px}
+.seg button{border:0;background:none;padding:10px 18px;border-radius:999px;cursor:pointer;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--red)}
+input[type=search]{flex:1 1 220px;min-height:44px;font-size:16px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#00000040}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.card{display:block;text-decoration:none;background:var(--band);border-radius:14px;overflow:hidden;transition:transform .15s}
+.card:hover{transform:translateY(-3px)}
+.card .thumb{aspect-ratio:16/9}
+.card .body{padding:14px 16px 18px}
+.card small,.meta{color:var(--mute);font-size:14px}
+.list{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 16px;background:var(--band);border-radius:12px;text-decoration:none}
+.row:hover{background:#3a141d}
+.date{font:700 20px/1.05 "Big Shoulders Display",sans-serif;color:var(--acc)}
+.date span{display:block;font-size:14px;color:var(--mute)}
+.pill{font-size:13px;color:var(--mute);white-space:nowrap}
+section{padding-block:28px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:end;padding-block:36px}
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.vid .frame{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+.vid iframe,.vid img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.vid .play{position:absolute;inset:0;border:0;background:none;cursor:pointer;padding:0}
+.vid .play i{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:var(--red);display:grid;place-items:center}
+.vid .play i::after{content:"";border-left:20px solid #fff;border-block:12px solid transparent;margin-left:5px}
+.vid .tag{position:absolute;left:10px;top:10px;font-size:13px;background:#000a;padding:2px 8px;border-radius:6px}
+.vid p{margin:8px 0 0;display:flex;justify-content:space-between;gap:8px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.photos button{border:0;padding:0;aspect-ratio:1;border-radius:8px;overflow:hidden;cursor:pointer;background:#000}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+.photos .cv{position:relative}
+.photos .cv i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:var(--red);display:grid;place-items:center}
+.photos .cv i::after{content:"";border-left:14px solid #fff;border-block:9px solid transparent;margin-left:4px}
+.icloud{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--red);border-radius:14px;padding:18px 20px;margin-bottom:20px}
+.icloud svg{width:44px;height:44px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--ink);color:#160a0d;text-decoration:none;font-weight:600;white-space:nowrap}
+.tour{border-top:1px solid var(--line);padding-top:24px;margin-top:8px}
+.note{color:var(--mute);font-size:13px}
+#lb{position:fixed;inset:0;z-index:20;background:#000e;display:none;align-items:center;justify-content:center;padding:16px}
+#lb.on{display:flex}
+#lb .pic{width:min(1100px,100%);aspect-ratio:3/2;max-height:85vh}
+#lb .pic>*{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+#lb button{position:absolute;border:0;background:#ffffff22;width:48px;height:48px;border-radius:50%;cursor:pointer;font-size:22px}
+#lbx{top:16px;right:16px}#lbp{left:16px;top:50%}#lbn{right:16px;top:50%}
+footer{border-top:1px solid var(--line);margin-top:40px;padding-block:24px;color:var(--mute);font-size:14px}
+@media(max-width:760px){.hero .wrap,.head{grid-template-columns:minmax(0,1fr)}.hero .art{order:-1}.icloud{grid-template-columns:auto minmax(0,1fr)}.icloud .btn{grid-column:1/-1;justify-content:center}.row{grid-template-columns:70px minmax(0,1fr)}.row .pill{grid-column:2}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="#">KONZERT<b>ARCHIV</b></a>
+  <nav class="crumbs" id="crumbs"></nav>
+</div></header>
+<main id="app"><div class="wrap"><p>Lade Archiv …</p></div></main>
+<footer><div class="wrap">Eigene Mitschnitte &amp; Fotos · Videos auf YouTube, Fotos in geteilten iCloud-Alben</div></footer>
+<div id="lb" role="dialog" aria-modal="true" aria-label="Foto">
+  <div class="pic" id="lbpic"></div>
+  <button id="lbp" aria-label="Vorheriges Foto">‹</button>
+  <button id="lbn" aria-label="Nächstes Foto">›</button>
+  <button id="lbx" aria-label="Schließen">×</button>
+</div>
+<script src="data.js"></script>
+<script src="fotos-icloud.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
