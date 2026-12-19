@@ -1,0 +1,27 @@
+# Zeigt, was in einem geteilten iCloud-Album steckt (Name, Datum, Anzahl Videos),
+# ohne etwas herunterzuladen oder die Seite zu ändern.
+# Actions → "Album prüfen" → "Run workflow" → Link einfügen.
+name: Album prüfen
+
+on:
+  workflow_dispatch:
+    inputs:
+      link:
+        description: "Link zum geteilten iCloud-Album"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Album ansehen
+        env:
+          LINK: ${{ inputs.link }}
+        run: node icloud-videos.mjs --pruefen "$LINK"

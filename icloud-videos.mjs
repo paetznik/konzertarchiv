@@ -17,6 +17,7 @@
     node icloud-videos.mjs               alle Konzerte
     node icloud-videos.mjs <konzert-id>  nur ein Konzert
     node icloud-videos.mjs --video 720   maximale Qualität (Standard 1080p)
+    node icloud-videos.mjs --pruefen <album-link>  nur anzeigen, was im Album ist
 
   Bereits geladene Videos werden übersprungen, du kannst es also beliebig oft
   laufen lassen. Was du aus dem Album löschst, verschwindet auch hier.
@@ -63,7 +64,8 @@ const B62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const b62 = s => [...s].reduce((n, c) => n * 62 + B62.indexOf(c), 0);
 
 function tokenFrom(url) {
-  const m = String(url || '').match(/#([A-Za-z0-9]+)/);
+  // Neuere Links enthalten auch _ und -, z. B. #D1hv30QMEo_m2Bc_...
+  const m = String(url || '').match(/#([\w-]+)/);
   return m ? m[1] : null;
 }
 
@@ -73,15 +75,25 @@ function startHost(token) {
   return `p${String(part).padStart(2, '0')}-sharedstreams.icloud.com`;
 }
 
+const FALLBACK_HOST = 'p23-sharedstreams.icloud.com';
 const base = host => (HOST_OVERRIDE ? 'http://' : 'https://') + host;
 
 async function post(host, token, endpoint, body) {
-  for (let i = 0; i < 3; i++) {
-    const res = await fetch(`${base(host)}/${token}/sharedstreams/${endpoint}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain', Origin: 'https://www.icloud.com' },
-      body: JSON.stringify(body),
-    });
+  for (let i = 0; i < 4; i++) {
+    let res;
+    try {
+      res = await fetch(`${base(host)}/${token}/sharedstreams/${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain', Origin: 'https://www.icloud.com' },
+        body: JSON.stringify(body),
+      });
+    } catch (e) {
+      // Berechneter Server nicht erreichbar (z. B. bei neuen Link-Formaten):
+      // über einen Standard-Server gehen, iCloud leitet dann weiter
+      if (HOST_OVERRIDE || host === FALLBACK_HOST) throw e;
+      host = FALLBACK_HOST;
+      continue;
+    }
     if (res.status === 330) {
       // iCloud sagt uns, auf welchem Server das Album liegt
       const j = await res.json().catch(() => ({}));
@@ -145,6 +157,25 @@ async function download(url, file) {
 }
 
 const mb = n => (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB';
+
+// ---------- Nur prüfen: node icloud-videos.mjs --pruefen <album-link> ----------
+if (args[0] === '--pruefen') {
+  const token = tokenFrom(args[1]);
+  if (!token) { console.log('Kein gültiger Album-Link (er muss einen #Code enthalten).'); process.exit(1); }
+  const { data } = await post(startHost(token), token, 'webstream', { streamCtag: null });
+  const all = data.photos || [];
+  const vids = all.filter(p => p.mediaAssetType === 'video');
+  const dates = all.map(p => p.dateCreated || p.batchDateCreated).filter(Boolean).sort();
+  console.log(`Album:   ${data.streamName || '(ohne Namen)'}`);
+  console.log(`Von:     ${[data.userFirstName, data.userLastName].filter(Boolean).join(' ') || '–'}`);
+  console.log(`Inhalt:  ${vids.length} Videos, ${all.length - vids.length} Fotos`);
+  if (dates.length) console.log(`Datum:   ${dates[0].slice(0, 10)} bis ${dates.at(-1).slice(0, 10)}`);
+  for (const [i, v] of vids.entries()) {
+    const best = pickVideo(v);
+    console.log(`  Video ${i + 1}: ${(v.dateCreated || '').replace('T', ' ').slice(0, 16)}  ${best ? best.video.key + ', ' + mb(+best.video.fileSize || 0) : '–'}`);
+  }
+  process.exit(0);
+}
 
 // ---------- Hauptprogramm ----------
 const archiv = await loadArchiv();
