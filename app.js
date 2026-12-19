@@ -23,13 +23,11 @@ for (const a of D.kuenstler) {
   }
 }
 shows.sort((x,y) => y.k.datum.localeCompare(x.k.datum));
-// Fotos aus iCloud (von icloud-fotos.mjs geladen) haben Vorrang vor Beispielbildern
-const IC = window.ICLOUD_FOTOS || {};
-for (const s of shows) if (!Array.isArray(s.k.fotos) && IC[s.k.id]?.length) s.k.fotos = IC[s.k.id];
-// Einträge: "pfad.jpg" = Foto, {video, poster} = Video aus dem iCloud-Album
-const nFotos = k => Array.isArray(k.fotos) ? k.fotos.filter(f => typeof f === 'string').length : (k.fotos|0);
-const nCloudVid = k => Array.isArray(k.fotos) ? k.fotos.filter(f => f && f.video).length : 0;
-const nVids = k => k.videos.length + nCloudVid(k);
+// Videos aus den iCloud-Alben (von icloud-videos.mjs geladen, je Konzert ein Album)
+const IC = window.ICLOUD_VIDEOS || {};
+for (const s of shows) { s.k.videos = s.k.videos || []; s.k.cloud = (IC[s.k.id] || []).filter(v => v && v.video); }
+const nVids = k => k.videos.length + k.cloud.length;
+const nTxt = n => n + (n === 1 ? ' Video' : ' Videos');
 
 // ---------- Bühnen-Illustration als Platzhalterbild ----------
 let uid = 0;
@@ -71,7 +69,7 @@ const dateBox = d => { const x = parse(d); return `<div class="date">${x.getDate
 const showRow = ({a, t, k}, withArtist = true) => `
   <a class="row" href="#k-${esc(k.id)}">${dateBox(k.datum)}
     <div><strong>${withArtist ? esc(a.name) + ' · ' : ''}${esc(k.stadt)}</strong><div class="meta">${esc(k.ort)} · ${esc(t.name)}</div></div>
-    <span class="pill">${nVids(k)} Videos · ${nFotos(k)} Fotos</span></a>`;
+    <span class="pill">${nTxt(nVids(k))}</span></a>`;
 
 function setCrumbs(parts) {
   crumbs.innerHTML = parts.map(([h, l]) => h ? `<a href="#${esc(h)}">${esc(l)}</a>` : `<span>${esc(l)}</span>`).join('<span>›</span>');
@@ -83,16 +81,15 @@ const state = { mode: 'kuenstler', q: '' };
 function viewHome() {
   setCrumbs([]);
   const nV = shows.reduce((n, s) => n + nVids(s.k), 0);
-  const nF = shows.reduce((n, s) => n + nFotos(s.k), 0);
   const last = shows[0];
   app.innerHTML = `
   <div class="hero"><div class="wrap">
     <div>
       <h1>Jeder Abend,<br>noch mal von vorn.</h1>
-      <p>Meine Mitschnitte und Fotos von Konzerten – sortiert nach Künstler, Tour und Abend. Zuletzt: <a href="#k-${esc(last.k.id)}">${esc(last.a.name)} in ${esc(last.k.stadt)}</a>.</p>
+      <p>Meine Video-Mitschnitte von Konzerten – sortiert nach Künstler, Tour und Abend. Zuletzt: <a href="#k-${esc(last.k.id)}">${esc(last.a.name)} in ${esc(last.k.stadt)}</a>.</p>
       <div class="stats">
         <div><b>${shows.length}</b>Konzerte</div><div><b>${D.kuenstler.length}</b>Künstler</div>
-        <div><b>${nV}</b>Videos</div><div><b>${nF}</b>Fotos</div>
+        <div><b>${nV}</b>Videos</div>
       </div>
     </div>
     <a class="art" href="#k-${esc(last.k.id)}" aria-label="Zum letzten Konzert">${stage(last.k.id, last.a.farbe, {label: last.a.name})}</a>
@@ -172,35 +169,37 @@ function viewTour({a, t}) {
     <div class="body"><h3>${esc(k.stadt)}</h3><small>${esc(fmtLong(k.datum))} · ${esc(k.ort)}</small></div></a>`).join('')}</div></div>`;
 }
 
-let photos = [], pi = 0;
 function viewShow({a, t, k}) {
   setCrumbs([['', 'Start'], ['a-' + a.id, a.name], ['t-' + t.id, t.name], [null, k.stadt]]);
-  const n = nFotos(k);
-  photos = Array.isArray(k.fotos) ? k.fotos.map(f => typeof f === 'string' ? {src: f} : {video: f.video, poster: f.poster}) : Array.from({length: n}, (_, i) => ({seed: k.id + i}));
   app.innerHTML = `
   <div class="hero"><div class="wrap">
     <div><p class="meta"><a href="#a-${esc(a.id)}">${esc(a.name)}</a> · <a href="#t-${esc(t.id)}">${esc(t.name)}</a></p>
       <h1>${esc(k.stadt)}</h1><p>${esc(fmtLong(k.datum))} · ${esc(k.ort)}${k.notiz ? '<br>' + esc(k.notiz) : ''}</p>
-      <div class="stats"><div><b>${nVids(k)}</b>Videos</div><div><b>${n}</b>Fotos</div></div></div>
+      <div class="stats"><div><b>${k.videos.length}</b>auf YouTube</div><div><b>${k.cloud.length}</b>aus iCloud</div></div></div>
     <div class="art">${stage(k.id, a.farbe, {label: `${a.name} in ${k.stadt}`})}</div>
   </div></div>
   <div class="wrap">
-    <section><h2 style="margin-bottom:16px">Mitschnitte</h2><div class="vids">${k.videos.map((v, i) => videoCard(v, i, k, a)).join('')}</div></section>
-    <section><h2 style="margin-bottom:16px">${nCloudVid(k) ? 'Fotos &amp; Videos aus iCloud' : 'Fotos'}</h2>
+    <section><h2 style="margin-bottom:16px">Mitschnitte auf YouTube</h2>
+      ${k.videos.length ? `<div class="vids">${k.videos.map((v, i) => videoCard(v, i, k, a)).join('')}</div>` : '<p class="meta">Keine YouTube-Videos eingetragen.</p>'}</section>
+    <section><h2 style="margin-bottom:16px">Videos aus iCloud</h2>
       ${k.icloud ? `<div class="icloud">
         <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#fff" d="M37 38H13a9 9 0 0 1-1.6-17.9A12 12 0 0 1 34.6 17 10.5 10.5 0 0 1 37 38z"/></svg>
-        <div><strong>Geteiltes iCloud-Album</strong><div style="font-size:14px;opacity:.85">Alle Originale in voller Auflösung, direkt bei Apple.</div></div>
+        <div><strong>Geteiltes iCloud-Album</strong><div style="font-size:14px;opacity:.85">Das ganze Album mit Fotos, direkt bei Apple.</div></div>
         <a class="btn" href="${esc(k.icloud)}" target="_blank" rel="noopener">Album öffnen ↗</a></div>` : ''}
-      <div class="photos">${photos.map((p, i) => p.video
-        ? `<button data-i="${i}" class="cv" aria-label="Video ${i + 1} abspielen">${p.poster ? `<img src="${esc(p.poster)}" alt="" loading="lazy">` : stage(k.id + 'cv' + i, a.farbe)}<i></i></button>`
-        : `<button data-i="${i}" aria-label="Foto ${i + 1} groß anzeigen">${p.src ? `<img src="${esc(p.src)}" alt="" loading="lazy">` : stage(p.seed, a.farbe)}</button>`).join('')}</div>
-      ${Array.isArray(k.fotos) ? '' : '<p class="note">Beispielbilder – ersetze sie in data.js durch deine eigenen Fotos.</p>'}
+      ${k.cloud.length
+        ? `<div class="vids">${k.cloud.map((v, i) => `<div class="vid"><div class="frame">
+            ${v.poster ? `<img src="${esc(v.poster)}" alt="" loading="lazy">` : stage(k.id + 'c' + i, a.farbe)}
+            <button class="play" data-src="${esc(v.video)}" data-poster="${esc(v.poster || '')}" aria-label="iCloud-Video ${i + 1} abspielen"><i></i></button>
+          </div><p><strong>Video ${i + 1}</strong></p></div>`).join('')}</div>`
+        : `<p class="meta">${!k.icloud ? 'Für dieses Konzert ist kein iCloud-Album eingetragen.' : k.id in IC ? 'In diesem Album sind keine Videos.' : 'Noch keine Videos aus diesem Album übernommen. Das passiert automatisch jede Nacht.'}</p>`}
     </section>
   </div>`;
-  app.querySelectorAll('.photos button').forEach(b => b.onclick = () => openLb(+b.dataset.i, a.farbe));
   app.querySelectorAll('.vid button.play').forEach(b => b.onclick = () => {
-    const id = b.dataset.yt;
-    b.parentElement.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0" title="${esc(b.dataset.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    if (b.dataset.yt) {
+      b.parentElement.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0" title="${esc(b.dataset.t)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    } else {
+      b.parentElement.innerHTML = `<video src="${esc(b.dataset.src)}"${b.dataset.poster ? ` poster="${esc(b.dataset.poster)}"` : ''} controls autoplay playsinline></video>`;
+    }
   });
 }
 
@@ -215,30 +214,8 @@ function videoCard(v, i, k, a) {
   return `<div class="vid"><div class="frame">${inner}</div><p><strong>${i + 1}. ${esc(v.titel)}</strong><span class="meta">${esc(v.dauer || '')}</span></p></div>`;
 }
 
-// ---------- Lightbox ----------
-const lb = document.getElementById('lb'), lbpic = document.getElementById('lbpic');
-let lbHue = 0, lastFocus = null;
-function showLb() {
-  const p = photos[pi];
-  lbpic.innerHTML = p.video
-    ? `<video src="${esc(p.video)}"${p.poster ? ` poster="${esc(p.poster)}"` : ''} controls autoplay playsinline></video>`
-    : p.src ? `<img src="${esc(p.src)}" alt="Foto ${pi + 1}">` : stage(p.seed, lbHue);
-}
-function openLb(i, hue) { pi = i; lbHue = hue; lastFocus = document.activeElement; showLb(); lb.classList.add('on'); document.getElementById('lbx').focus(); }
-function closeLb() { lb.classList.remove('on'); lbpic.innerHTML = ''; lastFocus?.focus(); }
-const step = d => { pi = (pi + d + photos.length) % photos.length; showLb(); };
-document.getElementById('lbx').onclick = closeLb;
-document.getElementById('lbp').onclick = () => step(-1);
-document.getElementById('lbn').onclick = () => step(1);
-lb.onclick = e => { if (e.target === lb) closeLb(); };
-addEventListener('keydown', e => {
-  if (!lb.classList.contains('on')) return;
-  if (e.key === 'Escape') closeLb(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1);
-});
-
 // ---------- Routing über #hash ----------
 function route() {
-  if (lb.classList.contains('on')) closeLb();
   const r = byId[location.hash.slice(1)];
   if (!r) viewHome(); else if (r.type === 'a') viewArtist(r); else if (r.type === 't') viewTour(r); else viewShow(r);
   if (r) scrollTo(0, 0);

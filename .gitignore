@@ -1,5 +1,5 @@
 # Werden vom Skript erzeugt (lokal oder auf GitHub), nicht ins Repo
-fotos/
-fotos-icloud.js
+videos/
+icloud-videos.js
 node_modules/
 .DS_Store

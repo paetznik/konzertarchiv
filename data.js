@@ -8,14 +8,13 @@
     id        eindeutiger Kurzname (nur a-z, 0-9, Bindestrich)
     datum     "JJJJ-MM-TT"
     stadt, ort (Location)
-    icloud    Link zum geteilten iCloud-Album (in der Fotos-App:
-              Album → Personen-Symbol → "Öffentliche Website" an → Link teilen)
+    icloud    Link zum geteilten iCloud-Album dieses Konzerts (in der Fotos-App:
+              Album → Personen-Symbol → "Öffentliche Website" an → Link teilen).
+              Die Videos daraus holt icloud-videos.mjs automatisch, Fotos nicht.
     videos    Liste deiner YouTube-Mitschnitte:
                 titel   Songtitel
                 youtube YouTube-ID oder kompletter Link
                         (z. B. "dQw4w9WgXcQ" oder "https://youtu.be/...")
-    fotos     entweder eine Zahl (= Beispielbilder) oder eine Liste
-              eigener Bilddateien, z. B. ["fotos/berlin-01.jpg", ...]
 
   Alles unten sind ERFUNDENE BEISPIELDATEN zum Ausprobieren.
   ============================================================
@@ -39,7 +38,6 @@ window.ARCHIV = {
               datum: "2025-11-08", stadt: "Hamburg", ort: "Docks",
               icloud: "https://www.icloud.com/sharedalbum/",
               notiz: "Zweite Reihe, Zugabe mit Streichern.",
-              fotos: 14,
               videos: [
                 { titel: "Eisbrecher", youtube: "", dauer: "4:31" },
                 { titel: "Stille Wasser", youtube: "", dauer: "5:02" },
@@ -50,7 +48,6 @@ window.ARCHIV = {
               id: "nordlicht-2025-11-15-koeln",
               datum: "2025-11-15", stadt: "Köln", ort: "Palladium",
               icloud: "https://www.icloud.com/sharedalbum/",
-              fotos: 9,
               videos: [
                 { titel: "Eisbrecher", youtube: "", dauer: "4:28" },
                 { titel: "Funkenflug", youtube: "", dauer: "3:55" }
@@ -67,7 +64,6 @@ window.ARCHIV = {
               id: "nordlicht-2023-05-20-berlin",
               datum: "2023-05-20", stadt: "Berlin", ort: "Columbiahalle",
               icloud: "https://www.icloud.com/sharedalbum/",
-              fotos: 11,
               videos: [
                 { titel: "Küstenlinie", youtube: "", dauer: "4:10" },
                 { titel: "Leuchtturm", youtube: "", dauer: "5:21" }
@@ -93,7 +89,6 @@ window.ARCHIV = {
               datum: "2026-09-12", stadt: "München", ort: "Olympiahalle",
               icloud: "https://www.icloud.com/sharedalbum/",
               notiz: "Ganzes Konzert vom Innenraum aus gefilmt.",
-              fotos: 18,
               videos: [
                 { titel: "Goldene Stunde", youtube: "", dauer: "3:48" },
                 { titel: "Nachtfalter", youtube: "", dauer: "4:05" },
@@ -105,7 +100,6 @@ window.ARCHIV = {
               id: "maravey-2026-09-20-frankfurt",
               datum: "2026-09-20", stadt: "Frankfurt", ort: "Festhalle",
               icloud: "https://www.icloud.com/sharedalbum/",
-              fotos: 7,
               videos: [
                 { titel: "Goldene Stunde", youtube: "", dauer: "3:51" }
               ]
@@ -129,7 +123,6 @@ window.ARCHIV = {
               id: "harbours-2024-03-02-leipzig",
               datum: "2024-03-02", stadt: "Leipzig", ort: "Werk 2",
               icloud: "https://www.icloud.com/sharedalbum/",
-              fotos: 8,
               videos: [
                 { titel: "Low Tide", youtube: "", dauer: "4:44" },
                 { titel: "Salt & Paper", youtube: "", dauer: "3:30" }

@@ -29,24 +29,24 @@ jobs:
         with:
           node-version: 22
 
-      # Bereits geladene iCloud-Dateien aufheben, damit nicht jedes Mal alles neu geladen wird
+      # Bereits geladene iCloud-Videos aufheben, damit nicht jedes Mal alles neu geladen wird
       - uses: actions/cache@v4
         with:
-          path: fotos
+          path: videos
           key: icloud-${{ github.run_id }}
           restore-keys: icloud-
 
-      # Videos in 720p, damit die Seite unter dem Pages-Limit von 1 GB bleibt.
-      # Mehr Qualität: --video 1080 · Nur Fotos: --ohne-videos
-      - name: Fotos und Videos aus iCloud holen
-        run: node icloud-fotos.mjs --video 720 || echo "::warning::Mindestens ein iCloud-Album konnte nicht geladen werden (Details im Log oben)."
+      # Nur Videos, keine Fotos. 720p, damit die Seite unter dem Pages-Limit von 1 GB bleibt.
+      # Mehr Qualität: --video 1080
+      - name: Videos aus iCloud holen
+        run: node icloud-videos.mjs --video 720 || echo "::warning::Mindestens ein iCloud-Album konnte nicht geladen werden (Details im Log oben)."
 
       - name: Seite zusammenstellen
         run: |
           mkdir _site
-          cp index.html app.js data.js fotos-icloud.js _site/
-          if [ -d fotos ]; then cp -r fotos _site/; fi
-          rm -f _site/fotos/*/*.part
+          cp index.html app.js data.js icloud-videos.js _site/
+          if [ -d videos ]; then cp -r videos _site/; fi
+          rm -f _site/videos/*/*.part
           echo "Größe der Seite: $(du -sh _site | cut -f1)"
 
       - uses: actions/upload-pages-artifact@v3

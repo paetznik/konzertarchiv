@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 /*
-  iCloud-Fotos holen
-  ==================
-  Lädt Fotos UND Videos aus deinen geteilten iCloud-Alben (Link "icloud" je
-  Konzert in data.js) in den Ordner fotos/<konzert-id>/ und schreibt die Datei
-  fotos-icloud.js, die die Seite automatisch einliest. Videos kommen als .mp4
-  mit Vorschaubild und erscheinen in der Galerie zwischen den Fotos, in der
-  Reihenfolge, in der sie aufgenommen wurden.
+  iCloud-Videos holen
+  ===================
+  Lädt die VIDEOS aus deinen geteilten iCloud-Alben (Link "icloud" je Konzert
+  in data.js, jedes Konzert hat sein eigenes Album) in den Ordner
+  videos/<konzert-id>/ und schreibt die Datei icloud-videos.js, die die Seite
+  automatisch einliest. Fotos im Album werden NICHT übernommen.
 
   Voraussetzungen:
     - Node.js 18 oder neuer (keine weiteren Pakete nötig)
@@ -15,14 +14,13 @@
       Der Link sieht dann so aus: https://www.icloud.com/sharedalbum/#B0aG...
 
   Aufruf (im Ordner der Seite):
-    node icloud-fotos.mjs              alle Konzerte
-    node icloud-fotos.mjs <konzert-id> nur ein Konzert
-    node icloud-fotos.mjs --max 1600   maximale Bildbreite (Standard 2048)
-    node icloud-fotos.mjs --video 720  maximale Videoqualität (Standard 1080p)
-    node icloud-fotos.mjs --ohne-videos  keine neuen Videos laden (schnell)
+    node icloud-videos.mjs               alle Konzerte
+    node icloud-videos.mjs <konzert-id>  nur ein Konzert
+    node icloud-videos.mjs --video 720   maximale Qualität (Standard 1080p)
 
-  Bereits geladene Dateien werden übersprungen, du kannst es also beliebig oft
+  Bereits geladene Videos werden übersprungen, du kannst es also beliebig oft
   laufen lassen. Was du aus dem Album löschst, verschwindet auch hier.
+  Auf GitHub läuft das automatisch jede Nacht (.github/workflows/seite.yml).
 */
 import { readFile, writeFile, mkdir, access, readdir, unlink, rename } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
@@ -33,18 +31,15 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-const FOTO_DIR = join(ROOT, 'fotos');
-const MANIFEST = join(ROOT, 'fotos-icloud.js');
+const VIDEO_DIR = join(ROOT, 'videos');
+const MANIFEST = join(ROOT, 'icloud-videos.js');
 // Nur für Tests: anderen Server statt iCloud verwenden
 const HOST_OVERRIDE = process.env.ICLOUD_TEST_HOST;
 
 const args = process.argv.slice(2);
-let maxWidth = 2048, maxVideo = 1080, withVideos = true;
-const opt = name => { const i = args.indexOf(name); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
-maxWidth = Number(opt('--max')) || maxWidth;
-maxVideo = parseInt(opt('--video') || '') || maxVideo;
-const nv = args.indexOf('--ohne-videos');
-if (nv >= 0) { withVideos = false; args.splice(nv, 1); }
+let maxVideo = 1080;
+const vi = args.indexOf('--video');
+if (vi >= 0) { maxVideo = parseInt(args[vi + 1]) || maxVideo; args.splice(vi, 2); }
 const only = args[0];
 
 // ---------- data.js einlesen ----------
@@ -59,7 +54,7 @@ async function loadManifest() {
   try {
     const sandbox = { window: {} };
     vm.runInNewContext(await readFile(MANIFEST, 'utf8'), sandbox);
-    return sandbox.window.ICLOUD_FOTOS || {};
+    return sandbox.window.ICLOUD_VIDEOS || {};
   } catch { return {}; }
 }
 
@@ -104,15 +99,7 @@ const derivs = p => Object.entries(p.derivatives || {})
   .map(([key, d]) => ({ key, ...d, width: +d.width || 0, height: +d.height || 0 }))
   .filter(d => d.checksum);
 
-// Foto: größte Version bis maxWidth (5 % Spielraum, weil iCloud oft 2049 px liefert)
-function pickPhoto(p) {
-  const ds = derivs(p).filter(d => d.width);
-  if (!ds.length) return null;
-  const fit = ds.filter(d => d.width <= maxWidth * 1.05).sort((a, b) => b.width - a.width);
-  return fit[0] || ds.sort((a, b) => a.width - b.width)[0];
-}
-
-// Video: beste Qualität bis maxVideo (z. B. 1080p), dazu das Vorschaubild
+// Beste Qualität bis maxVideo (z. B. 1080p), dazu das Vorschaubild
 function pickVideo(p) {
   const all = derivs(p);
   const poster = all.find(d => /poster/i.test(d.key)) || null;
@@ -124,16 +111,12 @@ function pickVideo(p) {
 
 async function fetchAlbum(token) {
   let { host, data: stream } = await post(startHost(token), token, 'webstream', { streamCtag: null });
+  const all = stream.photos || [];
   const items = [];
-  for (const p of stream.photos || []) {
-    const date = p.dateCreated || p.batchDateCreated || '';
-    if (p.mediaAssetType === 'video') {
-      const v = pickVideo(p);
-      if (v) items.push({ guid: p.photoGuid, date, type: 'video', d: v.video, poster: v.poster });
-    } else {
-      const d = pickPhoto(p);
-      if (d) items.push({ guid: p.photoGuid, date, type: 'foto', d });
-    }
+  for (const p of all) {
+    if (p.mediaAssetType !== 'video') continue; // Fotos werden nicht übernommen
+    const v = pickVideo(p);
+    if (v) items.push({ guid: p.photoGuid, date: p.dateCreated || p.batchDateCreated || '', d: v.video, poster: v.poster });
   }
   items.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
@@ -148,7 +131,7 @@ async function fetchAlbum(token) {
     }
   }
   for (const it of items) { it.url = urls[it.d.checksum]; it.posterUrl = it.poster && urls[it.poster.checksum]; }
-  return { title: stream.streamName || '', items: items.filter(it => it.url) };
+  return { title: stream.streamName || '', skipped: all.length - items.length, items: items.filter(it => it.url) };
 }
 
 const exists = f => access(f).then(() => true, () => false);
@@ -177,11 +160,11 @@ for (const { a, k } of konzerte) {
 
   try {
     const album = await fetchAlbum(token);
-    const dir = join(FOTO_DIR, k.id);
-    const rel = name => `fotos/${k.id}/${name}`;
+    const dir = join(VIDEO_DIR, k.id);
+    const rel = name => `videos/${k.id}/${name}`;
     await mkdir(dir, { recursive: true });
     const list = [], keep = new Set();
-    let neu = 0, nF = 0, nV = 0;
+    let neu = 0;
     const get = async (url, name, size) => {
       keep.add(name);
       if (await exists(join(dir, name))) return;
@@ -189,25 +172,16 @@ for (const { a, k } of konzerte) {
       await download(url, join(dir, name)); neu++;
     };
     for (const it of album.items) {
-      if (it.type === 'video') {
-        // --ohne-videos: keine neuen Videos laden, schon geladene aber behalten
-        if (!withVideos && !(await exists(join(dir, `${it.guid}.mp4`)))) continue;
-        await get(it.url, `${it.guid}.mp4`, +it.d.fileSize || 0);
-        if (it.posterUrl) await get(it.posterUrl, `${it.guid}-poster.jpg`, 0);
-        list.push({ video: rel(`${it.guid}.mp4`), poster: it.posterUrl ? rel(`${it.guid}-poster.jpg`) : '' });
-        nV++;
-      } else {
-        await get(it.url, `${it.guid}.jpg`, 0);
-        list.push(rel(`${it.guid}.jpg`));
-        nF++;
-      }
+      await get(it.url, `${it.guid}.mp4`, +it.d.fileSize || 0);
+      if (it.posterUrl) await get(it.posterUrl, `${it.guid}-poster.jpg`, 0);
+      list.push({ video: rel(`${it.guid}.mp4`), poster: it.posterUrl ? rel(`${it.guid}-poster.jpg`) : '' });
     }
     // Was aus dem Album gelöscht wurde, auch lokal entfernen
     for (const f of await readdir(dir)) if (/\.(jpg|mp4|part)$/.test(f) && !keep.has(f)) await unlink(join(dir, f));
 
     manifest[k.id] = list;
     ok++;
-    console.log(`✓ ${label}: ${nF} Fotos, ${nV} Videos (${neu} Dateien neu)${album.title ? ' – Album „' + album.title + '“' : ''}`);
+    console.log(`✓ ${label}: ${list.length} ${list.length === 1 ? 'Video' : 'Videos'} (${neu} Dateien neu, ${album.skipped} Fotos ausgelassen)${album.title ? ' – Album „' + album.title + '“' : ''}`);
   } catch (e) {
     fail++;
     console.log(`✗ ${label}: ${e.message}`);
@@ -215,7 +189,7 @@ for (const { a, k } of konzerte) {
 }
 
 await writeFile(MANIFEST,
-  '// Automatisch erzeugt von icloud-fotos.mjs – nicht von Hand bearbeiten.\n' +
-  'window.ICLOUD_FOTOS = ' + JSON.stringify(manifest, null, 2) + ';\n');
-console.log(`\nFertig: ${ok} Alben geladen, ${fail} Fehler. Liste gespeichert in fotos-icloud.js`);
+  '// Automatisch erzeugt von icloud-videos.mjs – nicht von Hand bearbeiten.\n' +
+  'window.ICLOUD_VIDEOS = ' + JSON.stringify(manifest, null, 2) + ';\n');
+console.log(`\nFertig: ${ok} Alben geladen, ${fail} Fehler. Liste gespeichert in icloud-videos.js`);
 if (fail) process.exitCode = 1;

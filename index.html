@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Konzertarchiv</title>
-<meta name="claude:search" content="Persönliches Konzertarchiv: eigene Konzertvideos und Fotos, sortiert nach Künstler, Tour und Konzert. Man klickt sich vom Künstler über die Tour zum einzelnen Abend mit YouTube-Mitschnitten, Fotogalerie und Link zum geteilten iCloud-Album. Dunkles Bühnenlicht-Design wie ein Konzertplakat, mit Suche und chronologischer Ansicht.">
+<meta name="claude:search" content="Persönliches Konzertarchiv: eigene Konzertvideos, sortiert nach Künstler, Tour und Konzert. Man klickt sich vom Künstler über die Tour zum einzelnen Abend mit YouTube-Mitschnitten, Videos aus dem geteilten iCloud-Album und einem Link zum Album. Dunkles Bühnenlicht-Design wie ein Konzertplakat, mit Suche und chronologischer Ansicht.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Archivo:wght@400;500;600&display=swap">
 <style>
@@ -54,29 +54,17 @@ section{padding-block:28px}
 .head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:end;padding-block:36px}
 .vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
 .vid .frame{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
-.vid iframe,.vid img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.vid iframe,.vid img,.vid video{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
 .vid .play{position:absolute;inset:0;border:0;background:none;cursor:pointer;padding:0}
 .vid .play i{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:var(--red);display:grid;place-items:center}
 .vid .play i::after{content:"";border-left:20px solid #fff;border-block:12px solid transparent;margin-left:5px}
 .vid .tag{position:absolute;left:10px;top:10px;font-size:13px;background:#000a;padding:2px 8px;border-radius:6px}
 .vid p{margin:8px 0 0;display:flex;justify-content:space-between;gap:8px}
-.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.photos button{border:0;padding:0;aspect-ratio:1;border-radius:8px;overflow:hidden;cursor:pointer;background:#000}
-.photos img{width:100%;height:100%;object-fit:cover;display:block}
-.photos .cv{position:relative}
-.photos .cv i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:var(--red);display:grid;place-items:center}
-.photos .cv i::after{content:"";border-left:14px solid #fff;border-block:9px solid transparent;margin-left:4px}
 .icloud{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--red);border-radius:14px;padding:18px 20px;margin-bottom:20px}
 .icloud svg{width:44px;height:44px}
 .btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--ink);color:#160a0d;text-decoration:none;font-weight:600;white-space:nowrap}
 .tour{border-top:1px solid var(--line);padding-top:24px;margin-top:8px}
 .note{color:var(--mute);font-size:13px}
-#lb{position:fixed;inset:0;z-index:20;background:#000e;display:none;align-items:center;justify-content:center;padding:16px}
-#lb.on{display:flex}
-#lb .pic{width:min(1100px,100%);aspect-ratio:3/2;max-height:85vh}
-#lb .pic>*{width:100%;height:100%;object-fit:contain;display:block;background:#000}
-#lb button{position:absolute;border:0;background:#ffffff22;width:48px;height:48px;border-radius:50%;cursor:pointer;font-size:22px}
-#lbx{top:16px;right:16px}#lbp{left:16px;top:50%}#lbn{right:16px;top:50%}
 footer{border-top:1px solid var(--line);margin-top:40px;padding-block:24px;color:var(--mute);font-size:14px}
 @media(max-width:760px){.hero .wrap,.head{grid-template-columns:minmax(0,1fr)}.hero .art{order:-1}.icloud{grid-template-columns:auto minmax(0,1fr)}.icloud .btn{grid-column:1/-1;justify-content:center}.row{grid-template-columns:70px minmax(0,1fr)}.row .pill{grid-column:2}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
@@ -88,15 +76,9 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding-block:24px;color
   <nav class="crumbs" id="crumbs"></nav>
 </div></header>
 <main id="app"><div class="wrap"><p>Lade Archiv …</p></div></main>
-<footer><div class="wrap">Eigene Mitschnitte &amp; Fotos · Videos auf YouTube, Fotos in geteilten iCloud-Alben</div></footer>
-<div id="lb" role="dialog" aria-modal="true" aria-label="Foto">
-  <div class="pic" id="lbpic"></div>
-  <button id="lbp" aria-label="Vorheriges Foto">‹</button>
-  <button id="lbn" aria-label="Nächstes Foto">›</button>
-  <button id="lbx" aria-label="Schließen">×</button>
-</div>
+<footer><div class="wrap">Eigene Konzert-Mitschnitte · auf YouTube und aus geteilten iCloud-Alben</div></footer>
 <script src="data.js"></script>
-<script src="fotos-icloud.js"></script>
+<script src="icloud-videos.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
