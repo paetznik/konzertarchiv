@@ -193,6 +193,20 @@ if (args[0] === '--pruefen') {
       await r.arrayBuffer();
     }
   }
+  // Darf ein Browser auf einer fremden Seite die Links selbst holen? (CORS)
+  if (args.includes('--abspieltest')) {
+    console.log(`\nBrowser-Test (CORS):`);
+    for (const origin of ['https://paetznik.github.io', 'https://www.icloud.com']) {
+      const h = startHost(token);
+      for (const [method, extra] of [['OPTIONS', { 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' }], ['POST', {}]]) {
+        try {
+          const r = await fetch(`https://${h}/${token}/sharedstreams/webstream`, { method, headers: { Origin: origin, 'Content-Type': 'text/plain', ...extra }, body: method === 'POST' ? '{"streamCtag":null}' : undefined });
+          console.log(`  ${origin} ${method}: HTTP ${r.status}, erlaubt für: ${r.headers.get('access-control-allow-origin') || '(niemanden)'}`);
+          await r.arrayBuffer();
+        } catch (e) { console.log(`  ${origin} ${method}: Fehler ${e.message}`); }
+      }
+    }
+  }
   process.exit(0);
 }
 
