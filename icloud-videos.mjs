@@ -174,6 +174,25 @@ if (args[0] === '--pruefen') {
     const best = pickVideo(v);
     console.log(`  Video ${i + 1}: ${(v.dateCreated || '').replace('T', ' ').slice(0, 16)}  ${best ? best.video.key + ', ' + mb(+best.video.fileSize || 0) : '–'}`);
   }
+  // Abspiel-Test: Link des ersten Videos holen und so abrufen, wie es die Seite täte
+  if (vids.length && args.includes('--abspieltest')) {
+    const best = pickVideo(vids[0]);
+    const { data: u } = await post(startHost(token), token, 'webasseturls', { photoGuids: [vids[0].photoGuid] });
+    const it = u.items?.[best.video.checksum];
+    if (!it) { console.log('Abspieltest: kein Link erhalten'); process.exit(1); }
+    const url = `https://${it.url_location}${it.url_path}`;
+    const q = new URL(url).searchParams;
+    console.log(`\nAbspieltest Video 1:`);
+    console.log(`  Server:     ${it.url_location}`);
+    console.log(`  Parameter:  ${[...q.keys()].join(', ')}`);
+    const e = Number(q.get('e'));
+    if (e) console.log(`  Gültig bis: ${new Date(e * 1000).toISOString()} (also ${((e * 1000 - Date.now()) / 3600000).toFixed(1)} Stunden)`);
+    for (const ref of ['https://paetznik.github.io/', '']) {
+      const r = await fetch(url, { headers: { Range: 'bytes=0-1023', ...(ref ? { Referer: ref, Origin: 'https://paetznik.github.io' } : {}) } });
+      console.log(`  Abruf ${ref ? 'von der Seite' : 'ohne Herkunft'}: HTTP ${r.status}, ${r.headers.get('content-type')}, Bereiche: ${r.headers.get('accept-ranges') || r.headers.get('content-range') || '–'}`);
+      await r.arrayBuffer();
+    }
+  }
   process.exit(0);
 }
 

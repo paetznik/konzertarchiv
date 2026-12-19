@@ -24,4 +24,4 @@ jobs:
       - name: Album ansehen
         env:
           LINK: ${{ inputs.link }}
-        run: node icloud-videos.mjs --pruefen "$LINK"
+        run: node icloud-videos.mjs --pruefen "$LINK" --abspieltest
